@@ -12,3 +12,5 @@
 setup.sh
 *.keystore
 *.jks
+deeweb.keystore
+*.b64

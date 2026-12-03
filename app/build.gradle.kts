@@ -10,17 +10,19 @@ android {
     namespace = "com.deehem.browser"
     compileSdk = 34
 
+    // Signing and version values come exclusively from the environment.
+    // CI sets VERSION_CODE/VERSION_NAME; locally they default to 1 / 1.0.0.
+    val env = System.getenv()
+
     defaultConfig {
         applicationId = "com.deehem.browser"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = env["VERSION_CODE"]?.toIntOrNull() ?: 1
+        versionName = env["VERSION_NAME"] ?: "1.0.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
-    // Signing values come exclusively from the environment. Nothing is hardcoded.
-    val env = System.getenv()
     val storePath: String? = env["KEYSTORE_FILE"]
     val storePass: String? = env["KEYSTORE_PASSWORD"]
     val aliasName: String? = env["KEY_ALIAS"]

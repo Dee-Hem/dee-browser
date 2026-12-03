@@ -45,6 +45,13 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Set version from run number
+        run: |
+          RUN="${GITHUB_RUN_NUMBER:-1}"
+          echo "VERSION_CODE=$RUN" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=1.0.$RUN" >> "$GITHUB_ENV"
+          echo "Building version 1.0.$RUN (versionCode $RUN)."
+
       - name: Prepare optional signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -53,13 +60,18 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "SIGNED=true" >> "$GITHUB_ENV"
-            echo "Signing secrets found: building a signed release APK."
+            if printf '%s' "$KEYSTORE_BASE64" | base64 -d > deeweb.keystore 2>/dev/null; then
+              echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/deeweb.keystore" >> "$GITHUB_ENV"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+              echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+              echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+              echo "SIGNED=true" >> "$GITHUB_ENV"
+              echo "Signing secrets found: building a signed release APK."
+            else
+              rm -f deeweb.keystore
+              echo "SIGNED=false" >> "$GITHUB_ENV"
+              echo "KEYSTORE_BASE64 could not be decoded: building a debug APK instead."
+            fi
           else
             echo "SIGNED=false" >> "$GITHUB_ENV"
             echo "No signing secrets: building a debug APK instead."
@@ -77,11 +89,20 @@ jobs:
         run: |
           mkdir -p out
           if [ "$SIGNED" = "true" ]; then
-            cp app/build/outputs/apk/release/app-release.apk out/DeeBrowser-release.apk
+            APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n 1)
+            if [ -z "$APK" ]; then
+              echo "No release APK was produced."
+              exit 1
+            fi
+            cp "$APK" out/DeeBrowser-release.apk
           else
             cp app/build/outputs/apk/debug/app-debug.apk out/DeeBrowser-debug.apk
           fi
           ls -l out
+
+      - name: Remove keystore from workspace
+        if: always()
+        run: rm -f deeweb.keystore
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
