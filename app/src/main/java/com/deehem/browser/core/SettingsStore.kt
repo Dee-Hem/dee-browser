@@ -82,7 +82,7 @@ class SettingsStore(context: Context) {
         set(value) = prefs.edit().putBoolean("dnt", value).apply()
 
     var blockThirdPartyCookies: Boolean
-        get() = prefs.getBoolean("third_party_cookies", true)
+        get() = prefs.getBoolean("third_party_cookies", false)
         set(value) = prefs.edit().putBoolean("third_party_cookies", value).apply()
 
     var blockPopups: Boolean

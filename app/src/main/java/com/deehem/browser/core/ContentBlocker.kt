@@ -39,26 +39,28 @@ class ContentBlocker(context: Context) {
         }
     }
 
+    fun cleanHost(raw: String?): String {
+        if (raw.isNullOrBlank()) return ""
+        val withoutScheme = if (raw.contains("://")) {
+            try { Uri.parse(raw).host ?: "" } catch (_: Throwable) { "" }
+        } else {
+            raw
+        }
+        return withoutScheme.substringBefore('/').substringBefore(':').trim().lowercase()
+    }
+
     fun isFirstParty(requestHost: String, pageHost: String?): Boolean {
-        if (requestHost.isEmpty()) return true
-        val page = pageHost?.lowercase() ?: return false
-        if (page.isEmpty()) return false
-        return requestHost == page || requestHost.endsWith(".$page") || page.endsWith(".$requestHost")
+        val req = cleanHost(requestHost)
+        val page = cleanHost(pageHost)
+        if (req.isEmpty() || page.isEmpty()) return true
+        return req == page || req.endsWith(".$page") || page.endsWith(".$req")
     }
 
     fun shouldBlock(url: String, pageUrl: String?, blockingEnabled: Boolean): Boolean {
         if (!blockingEnabled) return false
-        val host = try {
-            Uri.parse(url).host?.lowercase() ?: return false
-        } catch (_: Throwable) {
-            return false
-        }
+        val host = cleanHost(url)
         if (host.isEmpty()) return false
-        val pageHost = try {
-            Uri.parse(pageUrl ?: "").host?.lowercase()
-        } catch (_: Throwable) {
-            null
-        }
+        val pageHost = cleanHost(pageUrl)
         if (isFirstParty(host, pageHost)) return false
         if (essential.any { host == it || host.endsWith(".$it") }) return false
         for (suffix in suffixes) {

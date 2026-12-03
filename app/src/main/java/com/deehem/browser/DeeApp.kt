@@ -22,6 +22,10 @@ class DeeApp : Application() {
         instance = this
         settings = SettingsStore(this)
         database = AppDatabase.get(this)
+        try {
+            android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+        } catch (_: Throwable) {
+        }
     }
 
     companion object {

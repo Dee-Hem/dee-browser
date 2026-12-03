@@ -1,0 +1,6 @@
+{
+  "name": "Dee Browser",
+  "description": "A modern lightweight Android web browser with split screen, reader mode, and ad blocking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
